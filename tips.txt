@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sportski tipovi</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f3f4f6;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+
+  /* --- Dugme upload na vrhu --- */
+  .upload-container {
+    text-align: center;
+    margin: 15px auto;
+  }
+
+  #promeniSliku {
+    margin-bottom: 5px;
+    background: #0d6efd;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  #promeniSliku:hover {
+    background: #0554a5;
+  }
+
+  input[type=file] {
+    font-size: 14px;
+    margin: 6px 0;
+  }
+
+  header {
+    position: relative;
+    width: 5cm;          /* širina slike */
+    height: 5cm;         /* visina slike */
+    margin: 0 auto;      /* centriranje */
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+
+  #naslovnaSlika {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #naslovniTekst {
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 8px;
+    color: #0d6efd;
+  }
+
+  .unos {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    width: 300px;
+    margin: 15px auto;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  }
+
+  input[type=text], textarea, button {
+    width: 90%;
+    margin: 6px 0;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+
+  button {
+    background: #0d6efd;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #0554a5;
+  }
+
+  .sadrzaj {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 40px;
+  }
+
+  .kartica {
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    width: 220px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .kartica-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .status {
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: white;
+    cursor: pointer;
+  }
+
+  .neodlucno { background: gray; }
+  .dobitno { background: green; }
+  .promasaj { background: red; }
+
+  .tip-dana {
+    background: gold;
+    color: black;
+    font-weight: bold;
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .datum { font-size: 12px; color: gray; }
+
+  .obrisi {
+    background: crimson;
+    color: white;
+    border: none;
+    padding: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .statistika {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    width: 300px;
+    margin: 15px auto;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  }
+</style>
+</head>
+<body>
+
+<!-- --- DUGME IZMEĐU VRHA I SLIKE --- -->
+<div class="upload-container">
+  <button id="promeniSliku" style="display:none;">Promeni sliku</button>
+  <input type="file" id="uploadSlika" accept="image/*">
+</div>
+
+<header>
+  <img id="naslovnaSlika" src="" alt="Naslovna slika" style="display:none;">
+</header>
+
+<div id="naslovniTekst">SPORTSKI TIPOVI</div>
+
+<div class="unos">
+  <input type="text" id="tip" placeholder="Unesi tip (npr. Real - Barca, 2+ golova)">
+  <textarea id="komentar" placeholder="Kratak komentar..."></textarea>
+  <button onclick="dodajTip()">Dodaj tip</button>
+</div>
+
+<div id="listaTipova" class="sadrzaj"></div>
+
+<div class="statistika">
+  <h3>Statistika tipova</h3>
+  <p id="brojac">Ukupno: 0 | Dobitni: 0 | Promašaji: 0 | Neodlučni: 0</p>
+  <button onclick="obrisiSve()">Obriši sve</button>
+</div>
+
+<script>
+let tipovi = JSON.parse(localStorage.getItem('tipovi')) || [];
+
+// --- Funkcije za tipove ---
+function sacuvaj() {
+  localStorage.setItem('tipovi', JSON.stringify(tipovi));
+  prikaziTipove();
+}
+
+function dodajTip() {
+  let tip = document.getElementById('tip').value.trim();
+  let komentar = document.getElementById('komentar').value.trim();
+  if (!tip) return;
+  tipovi.push({ tip, komentar, status: 'neodlucno', tipDana: false, datum: new Date().toLocaleString() });
+  sacuvaj();
+  document.getElementById('tip').value = '';
+  document.getElementById('komentar').value = '';
+}
+
+function promeniStatus(el) {
+  let index = el.parentElement.parentElement.dataset.index;
+  let statusi = ['neodlucno', 'dobitno', 'promasaj'];
+  let sadasnji = tipovi[index].status;
+  tipovi[index].status = statusi[(statusi.indexOf(sadasnji) + 1) % statusi.length];
+  sacuvaj();
+}
+
+function oznaciTipDana(el) {
+  let index = el.parentElement.parentElement.dataset.index;
+  tipovi[index].tipDana = !tipovi[index].tipDana;
+  sacuvaj();
+}
+
+function obrisiKarticu(el) {
+  let index = el.parentElement.dataset.index;
+  tipovi.splice(index, 1);
+  sacuvaj();
+}
+
+function obrisiSve() {
+  if (confirm("Da li sigurno želiš da obrišeš sve tipove?")) {
+    tipovi = [];
+    sacuvaj();
+  }
+}
+
+function prikaziTipove() {
+  let lista = document.getElementById('listaTipova');
+  lista.innerHTML = '';
+  let brojevi = { ukupno: 0, dobitno: 0, promasaj: 0, neodlucno: 0 };
+  tipovi.forEach((t, i) => {
+    brojevi[t.status]++;
+    brojevi.ukupno++;
+    let kartica = document.createElement('div');
+    kartica.className = 'kartica';
+    kartica.dataset.index = i;
+    kartica.innerHTML = `
+      <div class="kartica-header">
+        <div class="tip-dana ${t.tipDana ? 'aktivno' : ''}" onclick="oznaciTipDana(this)">Tip dana</div>
+        <div class="status ${t.status}" onclick="promeniStatus(this)">${t.status.charAt(0).toUpperCase() + t.status.slice(1)}</div>
+      </div>
+      <div><strong>${t.tip}</strong></div>
+      <div>${t.komentar}</div>
+      <div class="datum">${t.datum}</div>
+      <button class="obrisi" onclick="obrisiKarticu(this)">Obriši</button>
+    `;
+    lista.appendChild(kartica);
+  });
+  document.getElementById('brojac').innerText = `Ukupno: ${brojevi.ukupno} | Dobitni: ${brojevi.dobitno} | Promašaji: ${brojevi.promasaj} | Neodlučni: ${brojevi.neodlucno}`;
+}
+
+prikaziTipove();
+
+// --- NASLOVNA SLIKA ---
+const slikaEl = document.getElementById('naslovnaSlika');
+const uploadEl = document.getElementById('uploadSlika');
+const promeniBtn = document.getElementById('promeniSliku');
+
+if (localStorage.getItem('naslovnaSlika')) {
+  slikaEl.src = localStorage.getItem('naslovnaSlika');
+  slikaEl.style.display = 'block';
+  uploadEl.style.display = 'none';
+  promeniBtn.style.display = 'inline-block';
+}
+
+uploadEl.addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      const base64 = event.target.result;
+      localStorage.setItem('naslovnaSlika', base64);
+      slikaEl.src = base64;
+      slikaEl.style.display = 'block';
+      uploadEl.style.display = 'none';
+      promeniBtn.style.display = 'inline-block';
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+promeniBtn.addEventListener('click', function() {
+  localStorage.removeItem('naslovnaSlika');
+  slikaEl.style.display = 'none';
+  uploadEl.style.display = 'inline-block';
+  promeniBtn.style.display = 'none';
+});
+</script>
+
+</body>
+</html>
